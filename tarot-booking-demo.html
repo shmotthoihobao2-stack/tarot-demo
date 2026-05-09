@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reader Tarot With Min — Đặt lịch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --purple: #7c3aed;
+    --purple-light: #f5f3ff;
+    --purple-border: #ddd6fe;
+    --text: #1a1a2e;
+    --text-secondary: #6b7280;
+    --text-tertiary: #9ca3af;
+    --border: #e5e7eb;
+    --bg: #f9f8ff;
+    --white: #ffffff;
+    --green: #16a34a;
+    --green-bg: #f0fdf4;
+    --green-border: #bbf7d0;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  body {
+    font-family: 'Be Vietnam Pro', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 24px 16px 48px;
+    color: var(--text);
+  }
+  .card {
+    width: 100%;
+    max-width: 420px;
+    background: var(--white);
+    border-radius: 20px;
+    box-shadow: 0 4px 32px rgba(124,58,237,0.10), 0 1px 4px rgba(0,0,0,0.06);
+    overflow: hidden;
+  }
+  .header {
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--white);
+  }
+  .logo {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #7c3aed, #4f46e5);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+  }
+  .brand { flex: 1; }
+  .brand-name { font-size: 14px; font-weight: 600; color: var(--text); }
+  .brand-sub { font-size: 11px; color: var(--text-secondary); margin-top: 1px; }
+  .online { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--green); font-weight: 500; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+  .content { padding: 20px; }
+  .screen { display: none; }
+  .screen.active { display: block; animation: fadeUp 0.25s ease; }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+  .greeting { margin-bottom: 20px; }
+  .greeting-title { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+  .greeting-sub { font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+  .section-label {
+    font-size: 10px; font-weight: 600; color: var(--text-tertiary);
+    text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 10px;
+  }
+  .pkg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+  .pkg-card {
+    border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+    padding: 14px; cursor: pointer; transition: all 0.15s; background: var(--white);
+  }
+  .pkg-card:hover { border-color: var(--purple-border); background: var(--purple-light); }
+  .pkg-card.selected { border-color: var(--purple); background: var(--purple-light); }
+  .pkg-name { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+  .pkg-time { font-size: 11px; color: var(--text-secondary); }
+  .pkg-price { font-size: 15px; font-weight: 600; color: var(--purple); margin-top: 8px; }
+  .reader-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+  .reader-card {
+    border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+    padding: 12px 8px; cursor: pointer; text-align: center; transition: all 0.15s;
+  }
+  .reader-card:hover { border-color: var(--purple-border); }
+  .reader-card.selected { border-color: var(--purple); background: var(--purple-light); }
+  .avatar { width: 48px; height: 48px; border-radius: 50%; margin: 0 auto 8px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+  .reader-name { font-size: 12px; font-weight: 600; color: var(--text); }
+  .reader-tag { font-size: 10px; color: var(--text-secondary); margin-top: 2px; line-height: 1.4; }
+  .slots-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px; }
+  .slot {
+    border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+    padding: 8px 4px; text-align: center; cursor: pointer;
+    font-size: 12px; font-weight: 500; color: var(--text); transition: all 0.15s;
+  }
+  .slot:hover { border-color: var(--purple); color: var(--purple); }
+  .slot.selected { background: var(--purple); color: #fff; border-color: var(--purple); }
+  .slot.busy { background: #f3f4f6; color: var(--text-tertiary); cursor: not-allowed; text-decoration: line-through; }
+  .slot-legend { display: flex; align-items: center; gap: 16px; font-size: 11px; color: var(--text-tertiary); margin-bottom: 20px; }
+  .steps { display: flex; align-items: center; margin-bottom: 20px; }
+  .step-dot {
+    width: 24px; height: 24px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 600; flex-shrink: 0;
+  }
+  .step-dot.done { background: var(--purple); color: #fff; }
+  .step-dot.active { background: var(--purple); color: #fff; }
+  .step-dot.idle { background: #f3f4f6; color: var(--text-tertiary); border: 1.5px solid var(--border); }
+  .step-line { flex: 1; height: 1.5px; background: var(--border); }
+  .step-line.done { background: var(--purple); }
+  .summary-box {
+    background: var(--purple-light); border: 1px solid var(--purple-border);
+    border-radius: var(--radius-sm); padding: 14px; margin-bottom: 18px;
+  }
+  .summary-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 13px; }
+  .s-label { color: var(--text-secondary); }
+  .s-val { font-weight: 600; color: var(--text); }
+  .divider { height: 1px; background: var(--purple-border); margin: 10px 0; }
+  .s-total { font-size: 15px; font-weight: 700; color: var(--purple); }
+  .form-group { margin-bottom: 14px; }
+  .form-label { font-size: 12px; font-weight: 500; color: var(--text-secondary); margin-bottom: 5px; display: block; }
+  .form-input {
+    width: 100%; padding: 10px 14px;
+    border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+    font-size: 13px; font-family: 'Be Vietnam Pro', sans-serif;
+    color: var(--text); outline: none; transition: border-color 0.15s;
+  }
+  .form-input:focus { border-color: var(--purple); }
+  .form-input::placeholder { color: var(--text-tertiary); }
+  .btn {
+    width: 100%; padding: 12px;
+    border-radius: var(--radius-sm); font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s; font-family: 'Be Vietnam Pro', sans-serif;
+    border: none;
+  }
+  .btn-primary { background: var(--purple); color: #fff; }
+  .btn-primary:hover { background: #6d28d9; }
+  .btn-primary:disabled { background: #c4b5fd; cursor: not-allowed; }
+  .btn-secondary {
+    background: #f3f4f6; color: var(--text);
+    border: 1.5px solid var(--border); margin-top: 10px;
+  }
+  .btn-back {
+    background: none; border: none; color: var(--text-secondary);
+    font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 4px;
+    padding: 0; margin-bottom: 16px; font-family: 'Be Vietnam Pro', sans-serif;
+    font-weight: 500;
+  }
+  .btn-back:hover { color: var(--purple); }
+  .notif {
+    background: var(--green-bg); border: 1px solid var(--green-border);
+    border-radius: var(--radius-sm); padding: 10px 14px;
+    font-size: 12px; color: #15803d; line-height: 1.5; margin-bottom: 14px;
+    display: flex; gap: 8px;
+  }
+  .confirm-center { text-align: center; padding: 8px 0; }
+  .confirm-icon { font-size: 48px; margin-bottom: 12px; display: block; }
+  .confirm-title { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+  .confirm-sub { font-size: 13px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 18px; }
+  .code-badge {
+    display: inline-block; background: var(--purple-light);
+    border: 1px solid var(--purple-border); border-radius: 6px;
+    padding: 3px 12px; font-family: monospace; font-size: 14px;
+    color: var(--purple); font-weight: 700; margin-bottom: 18px;
+  }
+  .footer-note { font-size: 11px; color: var(--text-tertiary); text-align: center; margin-top: 14px; line-height: 1.5; }
+  .channel-tag {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; padding: 3px 10px; border-radius: 99px;
+    border: 1px solid var(--border); color: var(--text-secondary);
+    margin-bottom: 20px;
+  }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="header">
+    <div class="logo">🔮</div>
+    <div class="brand">
+      <div class="brand-name">Reader Tarot With Min</div>
+      <div class="brand-sub">Hệ thống đặt lịch tự động</div>
+    </div>
+    <div class="online"><div class="dot"></div>Online</div>
+  </div>
+
+  <!-- S1: Chọn gói -->
+  <div id="s1" class="screen active">
+    <div class="content">
+      <div class="greeting">
+        <div class="greeting-title">Xin chào! 👋</div>
+        <div class="greeting-sub">Chọn gói xem phù hợp để bắt đầu đặt lịch với Reader.</div>
+      </div>
+      <div class="section-label">Chọn gói xem</div>
+      <div class="pkg-grid">
+        <div class="pkg-card" data-pkg="Tổng quát" data-price="150.000đ" data-dur="30 phút" onclick="selectPkg(this)">
+          <div class="pkg-name">Tổng quát</div>
+          <div class="pkg-time">⏱ 30 phút</div>
+          <div class="pkg-price">150.000đ</div>
+        </div>
+        <div class="pkg-card" data-pkg="Tình cảm" data-price="200.000đ" data-dur="45 phút" onclick="selectPkg(this)">
+          <div class="pkg-name">Tình cảm</div>
+          <div class="pkg-time">⏱ 45 phút</div>
+          <div class="pkg-price">200.000đ</div>
+        </div>
+        <div class="pkg-card" data-pkg="Sự nghiệp" data-price="200.000đ" data-dur="45 phút" onclick="selectPkg(this)">
+          <div class="pkg-name">Sự nghiệp</div>
+          <div class="pkg-time">⏱ 45 phút</div>
+          <div class="pkg-price">200.000đ</div>
+        </div>
+        <div class="pkg-card" data-pkg="Toàn diện" data-price="350.000đ" data-dur="60 phút" onclick="selectPkg(this)">
+          <div class="pkg-name">Toàn diện</div>
+          <div class="pkg-time">⏱ 60 phút</div>
+          <div class="pkg-price">350.000đ</div>
+        </div>
+      </div>
+      <button class="btn btn-primary" id="btn1" disabled onclick="goTo('s2')">Tiếp theo →</button>
+    </div>
+  </div>
+
+  <!-- S2: Chọn Reader -->
+  <div id="s2" class="screen">
+    <div class="content">
+      <button class="btn-back" onclick="goTo('s1')">← Quay lại</button>
+      <div class="steps">
+        <div class="step-dot done">✓</div>
+        <div class="step-line done"></div>
+        <div class="step-dot active">2</div>
+        <div class="step-line"></div>
+        <div class="step-dot idle">3</div>
+        <div class="step-line"></div>
+        <div class="step-dot idle">4</div>
+      </div>
+      <div class="section-label">Chọn Reader</div>
+      <div class="reader-grid">
+        <div class="reader-card" data-reader="Xuka" onclick="selectReader(this)">
+          <div class="avatar" style="background:#fdf4ff;">🌸</div>
+          <div class="reader-name">Xuka</div>
+          <div class="reader-tag">Tình cảm · Sự nghiệp</div>
+        </div>
+        <div class="reader-card" data-reader="Linh" onclick="selectReader(this)">
+          <div class="avatar" style="background:#f0fdf4;">🌿</div>
+          <div class="reader-name">Linh</div>
+          <div class="reader-tag">Tổng quát</div>
+        </div>
+        <div class="reader-card" data-reader="Mai Anh" onclick="selectReader(this)">
+          <div class="avatar" style="background:#eff6ff;">🌙</div>
+          <div class="reader-name">Mai Anh</div>
+          <div class="reader-tag">Tâm linh</div>
+        </div>
+      </div>
+      <button class="btn btn-primary" id="btn2" disabled onclick="goTo('s3')">Chọn giờ →</button>
+    </div>
+  </div>
+
+  <!-- S3: Chọn giờ -->
+  <div id="s3" class="screen">
+    <div class="content">
+      <button class="btn-back" onclick="goTo('s2')">← Quay lại</button>
+      <div class="steps">
+        <div class="step-dot done">✓</div>
+        <div class="step-line done"></div>
+        <div class="step-dot done">✓</div>
+        <div class="step-line done"></div>
+        <div class="step-dot active">3</div>
+        <div class="step-line"></div>
+        <div class="step-dot idle">4</div>
+      </div>
+      <div class="section-label">Lịch trống — Hôm nay, 9/5/2026</div>
+      <div class="slots-grid">
+        <div class="slot busy">9:00</div>
+        <div class="slot" onclick="selectSlot(this)">10:00</div>
+        <div class="slot busy">11:00</div>
+        <div class="slot" onclick="selectSlot(this)">13:00</div>
+        <div class="slot" onclick="selectSlot(this)">14:00</div>
+        <div class="slot busy">15:00</div>
+        <div class="slot" onclick="selectSlot(this)">16:00</div>
+        <div class="slot" onclick="selectSlot(this)">17:00</div>
+        <div class="slot busy">19:00</div>
+        <div class="slot" onclick="selectSlot(this)">20:00</div>
+        <div class="slot" onclick="selectSlot(this)">21:00</div>
+        <div class="slot busy">22:00</div>
+      </div>
+      <div class="slot-legend">
+        <span>⬜ Còn trống</span>
+        <span style="text-decoration:line-through;">Đã book</span>
+      </div>
+      <button class="btn btn-primary" id="btn3" disabled onclick="goTo('s4')">Điền thông tin →</button>
+    </div>
+  </div>
+
+  <!-- S4: Thông tin -->
+  <div id="s4" class="screen">
+    <div class="content">
+      <button class="btn-back" onclick="goTo('s3')">← Quay lại</button>
+      <div class="steps">
+        <div class="step-dot done">✓</div>
+        <div class="step-line done"></div>
+        <div class="step-dot done">✓</div>
+        <div class="step-line done"></div>
+        <div class="step-dot done">✓</div>
+        <div class="step-line done"></div>
+        <div class="step-dot active">4</div>
+      </div>
+      <div class="summary-box">
+        <div class="summary-row"><span class="s-label">Gói xem</span><span class="s-val" id="sumPkg">—</span></div>
+        <div class="summary-row"><span class="s-label">Reader</span><span class="s-val" id="sumReader">—</span></div>
+        <div class="summary-row"><span class="s-label">Thời gian</span><span class="s-val" id="sumTime">—</span></div>
+        <div class="summary-row"><span class="s-label">Kênh xem</span><span class="s-val">Zalo</span></div>
+        <div class="divider"></div>
+        <div class="summary-row"><span class="s-label" style="font-weight:600;">Tổng cộng</span><span class="s-total" id="sumPrice">—</span></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Tên của bạn *</label>
+        <input class="form-input" type="text" placeholder="Ví dụ: Nguyễn Hà My" id="nameInput" oninput="checkForm()">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Số Zalo / Điện thoại *</label>
+        <input class="form-input" type="tel" placeholder="0901 234 567" id="phoneInput" oninput="checkForm()">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Câu hỏi muốn xem (tùy chọn)</label>
+        <input class="form-input" type="text" placeholder="Ví dụ: chuyện tình cảm với bạn trai...">
+      </div>
+      <button class="btn btn-primary" id="btnConfirm" disabled onclick="goTo('s5')">Xác nhận đặt lịch ✓</button>
+    </div>
+  </div>
+
+  <!-- S5: Xác nhận -->
+  <div id="s5" class="screen">
+    <div class="content">
+      <div class="confirm-center">
+        <span class="confirm-icon">✅</span>
+        <div class="confirm-title">Đặt lịch thành công!</div>
+        <div class="confirm-sub">Cảm ơn <strong id="confName">bạn</strong> đã đặt lịch.<br>Reader <strong id="confReader">—</strong> sẽ nhắn Zalo xác nhận trong vòng 5 phút.</div>
+        <div class="code-badge">#TW-<span id="confCode">0000</span></div>
+      </div>
+      <div class="notif">
+        🔔 Bạn sẽ nhận nhắc lịch <strong>trước 2 tiếng</strong> và <strong>trước 30 phút</strong> qua Zalo tự động.
+      </div>
+      <div class="summary-box">
+        <div class="summary-row"><span class="s-label">Gói xem</span><span class="s-val" id="confPkg">—</span></div>
+        <div class="summary-row"><span class="s-label">Reader</span><span class="s-val" id="confReader2">—</span></div>
+        <div class="summary-row"><span class="s-label">Thời gian</span><span class="s-val" id="confTime">—</span></div>
+        <div class="summary-row"><span class="s-label">Thanh toán</span><span class="s-val" style="color:var(--green);">Sau buổi xem</span></div>
+      </div>
+      <div class="footer-note">Lịch này đã tự động cập nhật vào Google Sheet<br>và gửi thông báo lên nhóm nội bộ.</div>
+      <button class="btn btn-secondary" onclick="reset()" style="margin-top:16px;">Đặt lịch mới</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var state = {};
+
+function goTo(id) {
+  document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); });
+  var el = document.getElementById(id);
+  el.classList.add('active');
+  if (id === 's4') {
+    document.getElementById('sumPkg').textContent = state.pkg + ' (' + state.dur + ')';
+    document.getElementById('sumReader').textContent = state.reader;
+    document.getElementById('sumTime').textContent = '9/5/2026 lúc ' + state.slot;
+    document.getElementById('sumPrice').textContent = state.price;
+  }
+  if (id === 's5') {
+    var name = document.getElementById('nameInput').value || 'bạn';
+    document.getElementById('confName').textContent = name;
+    document.getElementById('confReader').textContent = state.reader;
+    document.getElementById('confReader2').textContent = state.reader;
+    document.getElementById('confPkg').textContent = state.pkg;
+    document.getElementById('confTime').textContent = '9/5/2026 lúc ' + state.slot;
+    document.getElementById('confCode').textContent = Math.floor(1000 + Math.random() * 9000);
+  }
+}
+
+function selectPkg(el) {
+  document.querySelectorAll('.pkg-card').forEach(function(c){ c.classList.remove('selected'); });
+  el.classList.add('selected');
+  state.pkg = el.dataset.pkg;
+  state.price = el.dataset.price;
+  state.dur = el.dataset.dur;
+  document.getElementById('btn1').disabled = false;
+}
+
+function selectReader(el) {
+  document.querySelectorAll('.reader-card').forEach(function(c){ c.classList.remove('selected'); });
+  el.classList.add('selected');
+  state.reader = el.dataset.reader;
+  document.getElementById('btn2').disabled = false;
+}
+
+function selectSlot(el) {
+  if (el.classList.contains('busy')) return;
+  document.querySelectorAll('.slot').forEach(function(s){ s.classList.remove('selected'); });
+  el.classList.add('selected');
+  state.slot = el.textContent;
+  document.getElementById('btn3').disabled = false;
+}
+
+function checkForm() {
+  var n = document.getElementById('nameInput').value.trim();
+  var p = document.getElementById('phoneInput').value.trim();
+  document.getElementById('btnConfirm').disabled = !(n && p);
+}
+
+function reset() {
+  state = {};
+  document.getElementById('nameInput').value = '';
+  document.getElementById('phoneInput').value = '';
+  document.querySelectorAll('.pkg-card,.reader-card,.slot').forEach(function(el){ el.classList.remove('selected'); });
+  document.getElementById('btn1').disabled = true;
+  document.getElementById('btn2').disabled = true;
+  document.getElementById('btn3').disabled = true;
+  document.getElementById('btnConfirm').disabled = true;
+  goTo('s1');
+}
+</script>
+</body>
+</html>
